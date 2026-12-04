@@ -1,0 +1,25 @@
+# Secretos y entorno local (NUNCA subir a GitHub)
+.env
+backend/.env
+frontend/.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+backend/*.db
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+
+# Node / Vite
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

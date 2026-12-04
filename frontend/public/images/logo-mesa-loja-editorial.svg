@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 156" fill="none">
+  <!-- Emblema arquitectónico / artesanal de Loja en verde bosque y dorado -->
+  <g transform="translate(96, 8)">
+    <!-- Arco / pórtico estilizado -->
+    <path d="M12 44V20C12 11 24 5 44 5C64 5 76 11 76 20V44" stroke="#144d36" stroke-width="4.2" stroke-linecap="round"/>
+    <!-- Techo y columna artesanal -->
+    <path d="M26 44V25C26 19 34 15 44 15C54 15 62 19 62 25V44" stroke="#b4863c" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- Hojas / brote emprendedor central -->
+    <path d="M44 42V25" stroke="#144d36" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M44 33C38 32 35 28 36 23C41 24 44 28 44 33Z" fill="#144d36"/>
+    <path d="M44 30C50 29 53 25 52 20C47 21 44 25 44 30Z" fill="#b4863c"/>
+    <line x1="6" y1="45" x2="82" y2="45" stroke="#144d36" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Tipografía principal LOJA -->
+  <text
+    x="140"
+    y="96"
+    text-anchor="middle"
+    font-family="Georgia, 'Playfair Display', serif"
+    font-size="40"
+    font-weight="700"
+    letter-spacing="4"
+    fill="#144d36"
+  >LOJA</text>
+
+  <!-- Cinta institucional verde bosque con texto crema -->
+  <rect x="20" y="110" width="240" height="26" rx="13" fill="#144d36"/>
+  <text
+    x="140"
+    y="127"
+    text-anchor="middle"
+    font-family="Inter, 'Segoe UI', Arial, sans-serif"
+    font-size="10.2"
+    font-weight="700"
+    letter-spacing="1.4"
+    fill="#faf7f2"
+  >MESA DE EMPRENDIMIENTOS</text>
+
+  <!-- Línea dorada sutil -->
+  <line x1="92" y1="146" x2="188" y2="146" stroke="#c89f56" stroke-width="2" stroke-linecap="round"/>
+</svg>
