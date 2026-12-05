@@ -34,7 +34,7 @@ class RegisterEmprendedorRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=64)
     nombre_comercial: str = Field(..., min_length=2, max_length=140)
     categoria_id: int
-    descripcion: str = Field(..., min_length=10)
+    descripcion: str = Field(..., min_length=5)
     sector_canton: str = Field(default="Loja - Centro", max_length=100)
     direccion: str = Field(..., min_length=4, max_length=200)
     horario: str = Field(default="Lun–Sáb 09:00–18:00", max_length=120)

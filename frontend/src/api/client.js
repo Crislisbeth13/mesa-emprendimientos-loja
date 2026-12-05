@@ -34,7 +34,17 @@ export async function apiFetch(path, options = {}) {
     let errMsg = `Error ${res.status}`;
     try {
       const data = await res.json();
-      errMsg = data.detail || errMsg;
+      if (typeof data.detail === "string") {
+        errMsg = data.detail;
+      } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+        errMsg = data.detail
+          .map((item) => {
+            const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+            const msg = item.msg || "Dato inválido";
+            return field ? `Campo '${field}': ${msg}` : msg;
+          })
+          .join(" · ");
+      }
     } catch {
       /* ignore */
     }
@@ -78,7 +88,17 @@ export async function uploadProductoImage(file) {
     let errMsg = `Error ${res.status}`;
     try {
       const data = await res.json();
-      errMsg = data.detail || errMsg;
+      if (typeof data.detail === "string") {
+        errMsg = data.detail;
+      } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+        errMsg = data.detail
+          .map((item) => {
+            const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+            const msg = item.msg || "Dato inválido";
+            return field ? `Campo '${field}': ${msg}` : msg;
+          })
+          .join(" · ");
+      }
     } catch {
       /* ignore */
     }

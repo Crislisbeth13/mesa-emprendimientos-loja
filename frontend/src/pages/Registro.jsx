@@ -248,8 +248,18 @@ export default function Registro() {
           />
 
           <div className="form-group">
-            <label htmlFor="descripcion">Descripción del emprendimiento</label>
-            <textarea id="descripcion" className="textarea" rows={3} name="descripcion" value={form.descripcion} onChange={handleChange} required />
+            <label htmlFor="descripcion">Descripción del emprendimiento (mín. 5 caracteres)</label>
+            <textarea
+              id="descripcion"
+              className="textarea"
+              rows={3}
+              minLength={5}
+              placeholder="Ej. Venta de libros infantiles, clásicos ilustrados y literatura ecuatoriana en Loja."
+              name="descripcion"
+              value={form.descripcion}
+              onChange={handleChange}
+              required
+            />
           </div>
 
           {/* Consentimiento expreso NO premarcado (Art. 8 LOPDP Ecuador) */}
