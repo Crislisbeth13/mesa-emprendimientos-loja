@@ -91,6 +91,25 @@ export default function PanelAdmin() {
     }
   };
 
+  const handleDeleteEmprendimiento = async (emp) => {
+    const ok = window.confirm(
+      `¿Eliminar definitivamente "${emp.nombre_comercial}"?\n\nSe borrarán de la base de datos el emprendimiento, todos sus productos, fotografías y su cuenta asociada (${emp.correo || emp.responsable}). Esta acción no se puede deshacer.`
+    );
+    if (!ok) return;
+    setMsg({ type: "", text: "" });
+    try {
+      await apiFetch(`/api/admin/emprendimientos/${emp.id}`, { method: "DELETE" });
+      if (selectedEmpId === emp.id) setSelectedEmpId(null);
+      setMsg({
+        type: "success",
+        text: `Emprendimiento "${emp.nombre_comercial}" y todos sus productos fueron eliminados de la base de datos.`,
+      });
+      await loadAll();
+    } catch (err) {
+      setMsg({ type: "error", text: err.message });
+    }
+  };
+
   const handleExportCsv = async () => {
     setMsg({ type: "", text: "" });
     try {
@@ -403,6 +422,15 @@ export default function PanelAdmin() {
                             Suspender
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className="btn btn-danger-soft btn-sm"
+                          onClick={() => handleDeleteEmprendimiento(e)}
+                          title="Eliminar emprendimiento y sus productos de la base de datos"
+                        >
+                          <Trash2 size={13} />
+                          Eliminar
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -926,6 +954,14 @@ export default function PanelAdmin() {
                         Suspender
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft btn-sm"
+                      onClick={() => handleDeleteEmprendimiento(emp)}
+                    >
+                      <Trash2 size={13} />
+                      Eliminar emprendimiento
+                    </button>
                   </div>
                 </div>
 

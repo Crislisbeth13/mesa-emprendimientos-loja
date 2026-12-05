@@ -89,6 +89,30 @@ def update_emprendimiento_estado(
     return serialize_emp(emp, include_products=False)
 
 
+@router.delete("/emprendimientos/{emp_id}")
+def delete_emprendimiento_admin(
+    emp_id: int,
+    current_user: models.Usuario = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    emp = db.query(models.Emprendimiento).filter(models.Emprendimiento.id == emp_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Emprendimiento no encontrado.")
+
+    owner = emp.usuario
+    if owner and owner.rol.nombre == "admin":
+        raise HTTPException(status_code=403, detail="No se puede eliminar la cuenta de Administrador.")
+
+    # Borra imágenes subidas por este emprendedor y luego elimina usuario + emprendimiento + productos en cascada
+    if owner:
+        db.query(models.ImagenProducto).filter(models.ImagenProducto.usuario_id == owner.id).delete()
+        db.delete(owner)
+    else:
+        db.delete(emp)
+    db.commit()
+    return {"ok": True, "deleted_id": emp_id}
+
+
 @router.post("/eventos", status_code=status.HTTP_201_CREATED)
 def create_evento(
     payload: schemas.EventoCreate,
