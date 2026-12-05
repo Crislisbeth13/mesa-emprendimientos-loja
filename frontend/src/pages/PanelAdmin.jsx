@@ -65,10 +65,15 @@ export default function PanelAdmin() {
 
   useEffect(() => {
     loadAll();
+    const onFocus = () => loadAll();
+    window.addEventListener("focus", onFocus);
     const timer = setInterval(() => {
       loadAll();
-    }, 12000);
-    return () => clearInterval(timer);
+    }, 6000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(timer);
+    };
   }, []);
 
   const cambiarEstado = async (empId, nuevoEstado) => {

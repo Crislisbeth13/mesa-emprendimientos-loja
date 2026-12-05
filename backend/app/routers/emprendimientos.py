@@ -1,8 +1,9 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from .. import config, models, schemas
 from ..database import get_db
+from ..email_service import send_gmail_notification
 from ..security import create_access_token, require_role
 
 router = APIRouter(prefix="/api", tags=["Catálogo y Emprendimientos"])
@@ -94,6 +95,7 @@ def register_contact_click(emp_id: int, db: Session = Depends(get_db)):
 @router.put("/mi-emprendimiento")
 def update_my_emprendimiento(
     payload: schemas.EmprendimientoUpdate,
+    background_tasks: BackgroundTasks,
     current_user: models.Usuario = Depends(require_role("emprendedor")),
     db: Session = Depends(get_db),
 ):
@@ -103,6 +105,7 @@ def update_my_emprendimiento(
 
     updates = payload.model_dump(exclude_unset=True)
     new_token = None
+    email_changed = False
     if "correo" in updates:
         nuevo_correo = (updates.pop("correo") or "").strip().lower()
         if not nuevo_correo or "@" not in nuevo_correo or "." not in nuevo_correo.split("@")[-1]:
@@ -119,11 +122,45 @@ def update_my_emprendimiento(
                 raise HTTPException(status_code=409, detail="Ya existe otra cuenta registrada con ese correo electrónico.")
             current_user.correo = nuevo_correo
             new_token = create_access_token(current_user.id, current_user.rol.nombre, current_user.correo)
+            email_changed = True
 
     for field, value in updates.items():
         setattr(emp, field, value)
-    db.commit()
-    db.refresh(emp)
+
+    if email_changed:
+        estado_msg = (
+            "Tu emprendimiento se encuentra APROBADO y listo para publicar productos en el catálogo."
+            if emp.estado == "aprobado"
+            else "Tu emprendimiento se encuentra en estado PENDIENTE de revisión (plazo máximo: 3 días hábiles). Recibirás un correo aquí en cuanto sea aprobado."
+            if emp.estado == "pendiente"
+            else f"El estado actual de tu emprendimiento es: {emp.estado.upper()}."
+        )
+        titulo_mail = "Correo electrónico actualizado — Mesa de Emprendimientos de Loja"
+        cuerpo_mail = (
+            f"Confirmamos que actualizaste tu correo electrónico de contacto para '{emp.nombre_comercial}' a: {current_user.correo}.\n\n"
+            f"{estado_msg}\n\n"
+            "A partir de ahora todas las notificaciones oficiales de la Mesa de Emprendimientos llegarán a esta dirección."
+        )
+        db.add(
+            models.Notificacion(
+                usuario_id=current_user.id,
+                titulo=titulo_mail,
+                mensaje=cuerpo_mail,
+            )
+        )
+        db.commit()
+        db.refresh(emp)
+        background_tasks.add_task(
+            send_gmail_notification,
+            current_user.correo,
+            titulo_mail,
+            cuerpo_mail,
+            current_user.nombre_completo,
+        )
+    else:
+        db.commit()
+        db.refresh(emp)
+
     result = serialize_emp(emp, include_products=True)
     if new_token:
         result["access_token"] = new_token

@@ -70,6 +70,18 @@ export default function PanelEmprendedor() {
 
   useEffect(() => {
     loadData();
+    const onFocus = () => {
+      loadData();
+      refreshSession();
+    };
+    window.addEventListener("focus", onFocus);
+    const timer = setInterval(() => {
+      loadData();
+    }, 6000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(timer);
+    };
   }, [emprendimiento?.id]);
 
   useEffect(() => {

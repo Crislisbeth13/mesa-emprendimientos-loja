@@ -49,13 +49,18 @@ export function AuthProvider({ children }) {
     loadSession();
   }, []);
 
-  // Auto-refresco ligero cada 12 s para notificaciones en la campana y cambios de estado sin recargar F5
+  // Auto-refresco cada 6 s y al volver a la pestaña para notificaciones y cambios de estado en tiempo real
   useEffect(() => {
     if (!usuario) return;
+    const onFocus = () => loadSession();
+    window.addEventListener("focus", onFocus);
     const timer = setInterval(() => {
       loadSession();
-    }, 12000);
-    return () => clearInterval(timer);
+    }, 6000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(timer);
+    };
   }, [usuario?.id]);
 
   const login = async (correo, password) => {
