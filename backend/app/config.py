@@ -33,7 +33,8 @@ ADMIN_EMAILS = {
     if e.strip()
 }
 
-# Notificaciones reales por correo electrónico (Gmail SMTP)
+# Notificaciones reales por correo electrónico (Brevo HTTPS API para nube + Gmail SMTP local)
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "").strip()

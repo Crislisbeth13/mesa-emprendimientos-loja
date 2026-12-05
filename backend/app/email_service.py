@@ -1,27 +1,30 @@
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import smtplib
+import httpx
 from . import config
 
 
 def is_smtp_configured() -> bool:
-    return bool(config.SMTP_USER and config.SMTP_PASSWORD)
+    return bool(config.BREVO_API_KEY or (config.SMTP_USER and config.SMTP_PASSWORD))
 
 
 def send_gmail_notification(to_email: str, subject: str, message_body: str, recipient_name: str = "") -> bool:
     """
-    Envía un correo electrónico real vía Gmail SMTP (STARTTLS puerto 587).
-    Si SMTP_USER / SMTP_PASSWORD aún no están configurados en backend/.env,
-    registra el evento sin bloquear la respuesta de la API.
+    Envía un correo electrónico real:
+    1) Si BREVO_API_KEY está configurado (recomendado en Render/nube donde SMTP 587 está bloqueado),
+       envía vía API HTTPS de Brevo (puerto 443, nunca bloqueado).
+    2) Si no, envía vía Gmail SMTP (STARTTLS puerto 587, ideal en local).
     """
     if not to_email or "@" not in to_email:
         return False
 
     if not is_smtp_configured():
-        print(f"[EMAIL-PENDING-CONFIG] Para={to_email} | Asunto='{subject}' (Configura SMTP_USER y SMTP_PASSWORD en backend/.env)")
+        print(f"[EMAIL-PENDING-CONFIG] Para={to_email} | Asunto='{subject}'", flush=True)
         return False
 
     saludo = f"Hola {recipient_name}," if recipient_name else "Estimado/a usuario/a,"
+    full_subject = f"[Mesa de Emprendimientos Loja] {subject}"
     plain_text = (
         f"{saludo}\n\n"
         f"{message_body}\n\n"
@@ -47,10 +50,40 @@ def send_gmail_notification(to_email: str, subject: str, message_body: str, reci
     </div>
     """
 
+    # 1. Envío vía Brevo HTTPS API (puerto 443 — funciona 100 % en Render Free)
+    if config.BREVO_API_KEY:
+        sender_email = config.SMTP_USER or "mesaemprendimientosloja@gmail.com"
+        try:
+            resp = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": config.BREVO_API_KEY,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                json={
+                    "sender": {"name": config.SMTP_FROM_NAME, "email": sender_email},
+                    "to": [{"email": to_email, "name": recipient_name or to_email}],
+                    "subject": full_subject,
+                    "htmlContent": html_body,
+                    "textContent": plain_text,
+                },
+                timeout=15.0,
+            )
+            if 200 <= resp.status_code < 300:
+                print(f"[EMAIL-SENT-BREVO] Correo enviado a {to_email}: {subject}", flush=True)
+                return True
+            print(f"[EMAIL-ERROR-BREVO] HTTP {resp.status_code} para {to_email}: {resp.text}", flush=True)
+            return False
+        except Exception as exc:
+            print(f"[EMAIL-ERROR-BREVO] No se pudo enviar a {to_email}: {exc}", flush=True)
+            return False
+
+    # 2. Fallback: Gmail SMTP directo (local / EC2)
     msg = MIMEMultipart("alternative")
     msg["From"] = f"{config.SMTP_FROM_NAME} <{config.SMTP_USER}>"
     msg["To"] = to_email
-    msg["Subject"] = f"[Mesa de Emprendimientos Loja] {subject}"
+    msg["Subject"] = full_subject
     msg.attach(MIMEText(plain_text, "plain", "utf-8"))
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
@@ -61,8 +94,8 @@ def send_gmail_notification(to_email: str, subject: str, message_body: str, reci
             server.ehlo()
             server.login(config.SMTP_USER, config.SMTP_PASSWORD)
             server.sendmail(config.SMTP_USER, [to_email], msg.as_string())
-        print(f"[EMAIL-SENT] Correo enviado a {to_email}: {subject}", flush=True)
+        print(f"[EMAIL-SENT-SMTP] Correo enviado a {to_email}: {subject}", flush=True)
         return True
     except Exception as exc:
-        print(f"[EMAIL-ERROR] No se pudo enviar correo a {to_email}: {exc}", flush=True)
+        print(f"[EMAIL-ERROR-SMTP] No se pudo enviar correo a {to_email}: {exc}", flush=True)
         return False
