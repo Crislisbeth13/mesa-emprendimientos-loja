@@ -12,6 +12,55 @@ const SECTORES_LOJA = [
   { label: "Loja - Vilcabamba", lat: -4.26080, lng: -79.22290 },
 ];
 
+async function compressImageForUpload(file) {
+  // Redimensiona y comprime fotos grandes de cámara móvil a JPEG <= 1200px (~200 KB)
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const MAX_DIM = 1200;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          if (width >= height) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objUrl);
+            if (blob && blob.size > 0) {
+              const baseName = (file.name || "producto").replace(/\.[^.]+$/, "");
+              resolve(new File([blob], `${baseName}.jpg`, { type: "image/jpeg" }));
+            } else {
+              resolve(file);
+            }
+          },
+          "image/jpeg",
+          0.82
+        );
+      } catch {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve(file);
+    };
+    img.src = objUrl;
+  });
+}
+
 export default function PanelEmprendedor() {
   const { usuario, emprendimiento, notificaciones, unreadCount, markNotificationRead, refreshSession, updateStoredToken, logout } = useAuth();
   const navigate = useNavigate();
@@ -21,6 +70,7 @@ export default function PanelEmprendedor() {
   const [eventos, setEventos] = useState([]);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
   const [uploading, setUploading] = useState(false);
+  const [uploadErr, setUploadErr] = useState("");
 
   // Producto crear / editar
   const [editProdId, setEditProdId] = useState(null);
@@ -119,13 +169,17 @@ export default function PanelEmprendedor() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadErr("");
     setFeedback({ type: "", text: "" });
     try {
-      const res = await uploadProductoImage(file);
+      const optimized = await compressImageForUpload(file);
+      const res = await uploadProductoImage(optimized);
       setProdForm((prev) => ({ ...prev, imagen_url: res.imagen_url }));
-      setFeedback({ type: "success", text: "Foto cargada correctamente. Ahora guarda el producto." });
+      setFeedback({ type: "success", text: "Foto cargada correctamente. Ahora pulsa Guardar producto." });
     } catch (err) {
-      setFeedback({ type: "error", text: err.message });
+      const msg = err.message || "No se pudo subir la fotografía. Intenta con otra imagen JPG o PNG.";
+      setUploadErr(msg);
+      setFeedback({ type: "error", text: msg });
     } finally {
       setUploading(false);
     }
@@ -390,15 +444,29 @@ export default function PanelEmprendedor() {
               </div>
 
               <div className="form-group">
-                <label>Subir foto desde tu dispositivo (JPG, PNG o WEBP, máx. 3 MB)</label>
+                <label>Subir foto desde tu celular o computadora (se optimiza automáticamente)</label>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   className="input"
                   onChange={handleImageFileChange}
                   disabled={uploading}
                 />
-                {uploading && <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Subiendo imagen...</span>}
+                {uploading && (
+                  <span style={{ fontSize: "0.78rem", color: "var(--teal)", fontWeight: 600 }}>
+                    Optimizando y subiendo imagen, espera un momento...
+                  </span>
+                )}
+                {uploadErr && (
+                  <span style={{ fontSize: "0.78rem", color: "#b91c1c", fontWeight: 600, display: "block", marginTop: 4 }}>
+                    {uploadErr}
+                  </span>
+                )}
+                {!uploading && !uploadErr && prodForm.imagen_url && (
+                  <span style={{ fontSize: "0.78rem", color: "#157347", fontWeight: 600, display: "block", marginTop: 4 }}>
+                    ✓ Fotografía cargada correctamente
+                  </span>
+                )}
               </div>
 
               <div className="form-group">

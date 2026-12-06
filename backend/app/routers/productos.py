@@ -8,8 +8,15 @@ from ..security import require_role
 
 router = APIRouter(prefix="/api/productos", tags=["Catálogo de Productos"])
 
-ALLOWED_IMAGE_EXTS = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-MAX_IMAGE_BYTES = 3 * 1024 * 1024  # 3 MB
+ALLOWED_IMAGE_EXTS = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".jfif": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MB
 
 
 def serialize_product(p: models.Producto):
@@ -98,20 +105,22 @@ async def upload_producto_image(
             detail="Tu emprendimiento aún está pendiente de aprobación (plazo máximo: 3 días hábiles). Podrás subir fotografías en cuanto sea aprobado.",
         )
     ext = Path(file.filename or "").suffix.lower()
-    if ext not in ALLOWED_IMAGE_EXTS:
+    mime = (file.content_type or "").lower().split(";")[0].strip()
+    resolved_mime = ALLOWED_IMAGE_EXTS.get(ext) or (mime if mime in ALLOWED_MIME_TYPES else None)
+    if not resolved_mime:
         raise HTTPException(
             status_code=400,
-            detail="Formato de imagen no permitido. Usa JPG, PNG o WEBP.",
+            detail="Formato de imagen no permitido. Usa una foto JPG, PNG o WEBP.",
         )
     content = await file.read()
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(
             status_code=400,
-            detail="La imagen supera el tamaño máximo permitido de 3 MB.",
+            detail="La imagen supera el tamaño máximo permitido de 8 MB.",
         )
     img = models.ImagenProducto(
         usuario_id=current_user.id,
-        content_type=ALLOWED_IMAGE_EXTS[ext],
+        content_type=resolved_mime,
         datos=content,
     )
     db.add(img)

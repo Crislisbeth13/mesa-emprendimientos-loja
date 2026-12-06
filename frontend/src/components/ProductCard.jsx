@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock, Heart, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Heart, Image as ImageIcon, MapPin, MessageCircle, Phone } from "lucide-react";
 import { apiFetch, buildWhatsAppUrl, resolveMediaUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
@@ -23,11 +23,33 @@ export default function ProductCard({ producto }) {
   return (
     <article className="card">
       <div className="product-img-wrap">
-        <img
-          src={resolveMediaUrl(producto.imagen_url)}
-          alt={producto.nombre}
-          loading="lazy"
-        />
+        {producto.imagen_url ? (
+          <img
+            src={resolveMediaUrl(producto.imagen_url)}
+            alt={producto.nombre}
+            loading="lazy"
+          />
+        ) : (
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              minHeight: 200,
+              background: "linear-gradient(135deg, #f3f7f9 0%, #e9f2f5 100%)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              color: "#6b7f8a",
+              fontSize: "0.82rem",
+              fontWeight: 500,
+            }}
+          >
+            <ImageIcon size={28} strokeWidth={1.6} color="#007c9b" />
+            <span>Sin fotografía</span>
+          </div>
+        )}
         <span className="product-cat-float">{producto.categoria || "General"}</span>
         {producto.emprendimiento_id && (
           <button
